@@ -1,79 +1,97 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login - AvitoUSA</title>
+  <title>Вход — AvitoUSA</title>
+  <script src="https://cdn.jsdelivr.net/npm/amazon-cognito-identity-js@6/dist/amazon-cognito-identity.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    .container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 2px 16px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
-    h1 { text-align: center; color: #333; margin-bottom: 24px; font-size: 24px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 2px 20px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+    h1 { font-size: 24px; margin-bottom: 16px; color: #1a1a1a; }
     .tabs { display: flex; margin-bottom: 24px; border-bottom: 2px solid #eee; }
-    .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: #999; font-weight: bold; }
-    .tab.active { color: #e63946; border-bottom: 2px solid #e63946; margin-bottom: -2px; }
-    .form-group { margin-bottom: 16px; }
-    label { display: block; margin-bottom: 6px; color: #555; font-size: 14px; }
-    input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; outline: none; }
-    input:focus { border-color: #e63946; }
-    button { width: 100%; padding: 13px; background: #e63946; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
-    button:hover { background: #c1121f; }
-    .switch { text-align: center; margin-top: 16px; font-size: 14px; color: #777; }
-    .switch a { color: #e63946; cursor: pointer; text-decoration: none; }
-    .panel { display: none; }
-    .panel.active { display: block; }
+    .tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: #666; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: #0066cc; border-bottom-color: #0066cc; font-weight: 600; }
+    input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; margin-bottom: 12px; outline: none; }
+    input:focus { border-color: #0066cc; }
+    button { width: 100%; padding: 12px; background: #0066cc; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
+    button:hover { background: #0052a3; }
+    .message { margin-top: 12px; font-size: 13px; text-align: center; }
+    .error { color: #cc0000; }
+    .success { color: #007700; }
+    .form-section { display: none; }
+    .form-section.active { display: block; }
   </style>
 </head>
 <body>
-<div class="container">
-  <h1>🇺🇸 AvitoUSA</h1>
+<div class="card">
+  <h1>AvitoUSA</h1>
   <div class="tabs">
-    <div class="tab active" onclick="switchTab('login')">Login</div>
-    <div class="tab" onclick="switchTab('register')">Register</div>
+    <div class="tab active" id="tab-login" onclick="switchTab('login')">Войти</div>
+    <div class="tab" id="tab-register" onclick="switchTab('register')">Регистрация</div>
   </div>
-
-  <div id="login" class="panel active">
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" placeholder="your@email.com">
-    </div>
-    <div class="form-group">
-      <label>Password</label>
-      <input type="password" placeholder="••••••••">
-    </div>
-    <button>Login</button>
-    <div class="switch">No account? <a onclick="switchTab('register')">Register</a></div>
+  <div class="form-section active" id="loginForm">
+    <input type="email" id="loginEmail" placeholder="Email" />
+    <input type="password" id="loginPassword" placeholder="Пароль" />
+    <button onclick="doLogin()">Войти</button>
+    <div class="message" id="loginMsg"></div>
   </div>
-
-  <div id="register" class="panel">
-    <div class="form-group">
-      <label>Name</label>
-      <input type="text" placeholder="John Smith">
-    </div>
-    <div class="form-group">
-      <label>Email</label>
-      <input type="email" placeholder="your@email.com">
-    </div>
-    <div class="form-group">
-      <label>Password</label>
-      <input type="password" placeholder="••••••••">
-    </div>
-    <div class="form-group">
-      <label>Confirm Password</label>
-      <input type="password" placeholder="••••••••">
-    </div>
-    <button>Create Account</button>
-    <div class="switch">Already have an account? <a onclick="switchTab('login')">Login</a></div>
+  <div class="form-section" id="registerForm">
+    <input type="email" id="regEmail" placeholder="Email" />
+    <input type="password" id="regPassword" placeholder="Пароль (мин. 8 символов)" />
+    <button onclick="doRegister()">Создать аккаунт</button>
+    <div class="message" id="registerMsg"></div>
+  </div>
+  <div class="form-section" id="confirmForm">
+    <p style="margin-bottom:16px;color:#666;font-size:14px;">Введите код из письма</p>
+    <input type="text" id="confirmCode" placeholder="Код подтверждения" />
+    <button onclick="doConfirm()">Подтвердить</button>
+    <div class="message" id="confirmMsg"></div>
   </div>
 </div>
-
 <script>
+  var userPool = new AmazonCognitoIdentity.CognitoUserPool({ UserPoolId: 'us-east-2_E89IelIc2', ClientId: '4t2ifsqaga32jiru5plgh8br99' });
+  var pendingEmail = '';
   function switchTab(tab) {
-    document.querySelectorAll('.tab').forEach((t, i) => {
-      t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+    document.getElementById('tab-login').classList.toggle('active', tab==='login');
+    document.getElementById('tab-register').classList.toggle('active', tab==='register');
+    document.getElementById('loginForm').classList.toggle('active', tab==='login');
+    document.getElementById('registerForm').classList.toggle('active', tab==='register');
+    document.getElementById('confirmForm').classList.remove('active');
+  }
+  function doLogin() {
+    var email = document.getElementById('loginEmail').value.trim();
+    var password = document.getElementById('loginPassword').value;
+    var msg = document.getElementById('loginMsg');
+    msg.className='message'; msg.textContent='Входим...';
+    var cognitoUser = new AmazonCognitoIdentity.CognitoUser({ Username: email, Pool: userPool });
+    cognitoUser.authenticateUser(new AmazonCognitoIdentity.AuthenticationDetails({ Username: email, Password: password }), {
+      onSuccess: function(r) { msg.className='message success'; msg.textContent='Успешно!'; localStorage.setItem('token', r.getIdToken().getJwtToken()); setTimeout(function(){ window.location.href='/index.html'; }, 1000); },
+      onFailure: function(e) { msg.className='message error'; msg.textContent=e.message||'Ошибка входа.'; }
     });
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.getElementById(tab).classList.add('active');
+  }
+  function doRegister() {
+    var email = document.getElementById('regEmail').value.trim();
+    var password = document.getElementById('regPassword').value;
+    var msg = document.getElementById('registerMsg');
+    msg.className='message'; msg.textContent='Регистрируем...';
+    userPool.signUp(email, password, [new AmazonCognitoIdentity.CognitoUserAttribute({ Name:'email', Value:email })], null, function(err) {
+      if(err){ msg.className='message error'; msg.textContent=err.message||'Ошибка.'; return; }
+      pendingEmail=email;
+      ['tab-login','tab-register','loginForm','registerForm'].forEach(function(id){ document.getElementById(id).classList.remove('active'); });
+      document.getElementById('confirmForm').classList.add('active');
+    });
+  }
+  function doConfirm() {
+    var code = document.getElementById('confirmCode').value.trim();
+    var msg = document.getElementById('confirmMsg');
+    msg.className='message'; msg.textContent='Проверяем...';
+    new AmazonCognitoIdentity.CognitoUser({ Username: pendingEmail, Pool: userPool }).confirmRegistration(code, true, function(err) {
+      if(err){ msg.className='message error'; msg.textContent=err.message||'Неверный код.'; return; }
+      msg.className='message success'; msg.textContent='Аккаунт подтверждён! Войдите.';
+      setTimeout(function(){ switchTab('login'); }, 1500);
+    });
   }
 </script>
 </body>
